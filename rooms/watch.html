@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Watch the match</title>
+<style>
+:root{--bat:#53e6ff;--field:#ffd257}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#061333;color:#fff;font:500 16px/1.4 Inter,system-ui,sans-serif;display:grid;justify-items:center;align-content:start}
+main{width:min(1200px,100%);padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+main[hidden],#pick[hidden]{display:none}canvas{width:100%;aspect-ratio:1;display:block}.score{border-left:6px solid var(--bat);padding-left:14px}.score b{display:block;font:800 clamp(46px,9vw,92px)/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}.score span{color:#b9c9ea}
+#chase{font-size:19px;font-weight:700;color:var(--field);min-height:1.4em}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:9px 0;border-bottom:1px solid #ffffff1f}td:last-child{text-align:right;font-weight:700}.on td:first-child:after{content:" *";color:var(--bat)}
+#over{display:flex;flex-wrap:wrap;gap:6px;min-height:38px}#over i{font-style:normal;font-weight:800;min-width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffffff1f}#over .six,#over .four{background:#d3ff48;color:#0a1a08}#over .W{background:#d0273d}
+#last{font-size:22px;font-weight:800;min-height:2.8em}#last small{display:block;font-size:15px;font-weight:500;color:#b9c9ea}#pick{padding:40px 20px;text-align:center}#pick button{display:block;margin:10px auto;padding:14px 26px;font:700 18px Inter,system-ui,sans-serif;border:0;border-radius:10px;background:#d3ff48;color:#0a1a08;cursor:pointer}
+#react{position:fixed;left:50%;bottom:24px;translate:-50% 0;padding:10px 22px;border-radius:12px;background:#122757;font-weight:700;font-size:20px;transition:opacity .4s;opacity:0;pointer-events:none}@media(prefers-reduced-motion:reduce){#react{transition:none}}
+</style></head><body>
+<section id="pick"><h1>Watch a match</h1><p id="none" role="status">Looking for matches…</p><div id="list"></div></section>
+<main hidden><canvas id="ground" width="900" height="900" role="img" aria-label="Where the ball went"></canvas>
+<div><div class="score"><span id="who"></span><b id="score"></b><span id="overs"></span></div><p id="chase"></p><table><tbody id="bats"></tbody></table><h2 hidden>This over</h2><p id="over" aria-label="This over"></p><p id="last" role="status"></p><p id="series"></p></div></main>
+<div id="react" role="status"></div>
+<script>
+const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms)), FACES = ['🔥 What a shot!', '👏 Well played', '🎯 Good ball', '😂 Too easy', '😮 No way!', '💪 Come on!'];
+const ask = async (action, body) => { const r = await fetch('/room/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json(); if (!r.ok) throw Object.assign(new Error(d.error), { status: r.status }); return d; };
+const c = $('ground').getContext('2d'), at = (x, d) => [450 + x * 6.6, 450 + (d + 1.65 - 10.06) * 6.6]; let seen, live, moving = 0, face;
+function ground(ball, k = 1) {
+  c.clearRect(0, 0, 900, 900); c.fillStyle = '#17643c'; c.beginPath(); c.arc(450, 450, 429, 0, 7); c.fill(); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke();
+  c.strokeStyle = '#ffffff90'; c.lineWidth = 3; c.setLineDash([12, 12]); c.beginPath(); c.arc(450, 450 - 66, 181, Math.PI, 0); c.arc(450, 450 + 66, 181, 0, Math.PI); c.closePath(); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#d8ba86'; c.fillRect(438, 378, 24, 144);
+  c.fillStyle = live.fielding.color; c.strokeStyle = '#fff'; c.lineWidth = 3; for (const [x, d] of live.field) { const [a, b] = at(x, d); c.beginPath(); c.arc(a, b, 11, 0, 7); c.fill(); c.stroke(); }
+  if (ball?.angle == null) return;
+  const [x0, y0] = at(0, 0), far = ball.far * (1 - (1 - k) ** 1.6), [x1, y1] = at(Math.sin(ball.angle) * far, Math.cos(ball.angle) * far);
+  c.strokeStyle = '#d3ff48'; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x1, y1, 10, 0, 7); c.fill();
+}
+function board() {
+  const s = live, root = document.documentElement.style; root.setProperty('--bat', s.batting.color);
+  $('who').textContent = `${s.batting.player} (${s.batting.name}) batting` + (s.superOver ? ' · Super over' : ''); $('score').textContent = s.score; $('overs').textContent = `${s.overs} of ${s.limit} overs · ${s.time}, ${s.weather}`;
+  const need = s.target && s.target - parseInt(s.score, 10); $('chase').textContent = s.verdict || (s.target ? `Target ${s.target}: ${Math.max(0, need)} more needed` : s.freeHit ? 'Free hit!' : '');
+  const row = (name, value, on) => { const r = document.createElement('tr'); r.className = on ? 'on' : ''; r.append(...[name, value].map((t) => Object.assign(document.createElement('td'), { textContent: t }))); return r; };
+  $('bats').replaceChildren(...s.batters.map((b) => row(b.name, `${b.runs} (${b.balls})`, b.on)), ...(s.bowler ? [row(`${s.bowler.name}, bowling`, `${s.bowler.wickets} for ${s.bowler.runs}`)] : []));
+  $('over').replaceChildren(...s.over.map((t) => Object.assign(document.createElement('i'), { textContent: t, className: { 4: 'four', 6: 'six', W: 'W' }[t] || '' })));
+}
+function play(ball) {
+  const start = performance.now(), length = Math.min(4000, ball.ms || 0), id = ++moving;
+  $('last').replaceChildren(ball.shot || 'No contact', Object.assign(document.createElement('small'), { textContent: `${ball.pace} km/h` }));
+  (function step(now) { if (id !== moving) return; const k = length ? Math.min(1, (now - start) / length) : 1; ground(ball, k); if (k < 1) return requestAnimationFrame(step); $('last').replaceChildren(ball.label, Object.assign(document.createElement('small'), { textContent: [ball.shot, `${ball.pace} km/h`].filter(Boolean).join(' · ') })); board(); })(start);
+}
+async function follow(code) {
+  let after = -1; $('pick').hidden = true; document.querySelector('main').hidden = false; $('last').textContent = 'Waiting for the first ball';
+  while (true) {
+    try {
+      const r = await ask('watch', { code, after }); after = r.version;
+      if (r.reaction && r.reaction.id !== face) { if (face !== undefined) { $('react').textContent = `${FACES[r.reaction.k] || ''} ${r.reaction.by}`; $('react').style.opacity = 1; setTimeout(() => { $('react').style.opacity = 0; }, 2500); } face = r.reaction.id; } else face ??= 0;
+      if (r.series > 1) $('series').textContent = `Series: ${r.wins.join('–')} (best of ${r.series})`;
+      if (!r.live) continue;
+      live = r.live; if (live.ball && live.ball.id !== seen) { seen = live.ball.id; play(live.ball); } else if (!live.ball) { moving++; board(); ground(); }
+    } catch (e) { if (e.status) { $('last').textContent = 'The match has ended.'; return; } await wait(1500); }
+  }
+}
+(async () => {
+  const code = new URLSearchParams(location.search).get('room'); if (code) return follow(code);
+  while (true) {
+    try { const { rooms } = await ask('rooms', {}); if (rooms.length === 1) return follow(rooms[0].code); $('none').textContent = rooms.length ? 'Pick a match:' : 'No match is on yet. This page will start by itself.'; $('list').replaceChildren(...rooms.map((r) => Object.assign(document.createElement('button'), { textContent: r.names.join(' v '), onclick: () => { location.search = '?room=' + r.code; } }))); if (rooms.length) return; } catch { $('none').textContent = 'Can’t reach the game. Trying again…'; }
+    await wait(3000);
+  }
+})();
+</script></body></html>

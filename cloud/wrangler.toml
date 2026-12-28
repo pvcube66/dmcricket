@@ -1,0 +1,18 @@
+name = "dmcricket"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+# Game files (built by build.mjs). Live requests run the worker first.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/room/*", "/song", "/watch"]
+
+# One object holds all rooms, the tournament and the saved match history.
+[[durable_objects.bindings]]
+name = "GAME"
+class_name = "GameDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameDO"]
