@@ -1,8 +1,38 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<div align="center">
 
-# cricket
+<img src="assets/icon.svg" width="72" height="72" alt="">
 
-Created in [T3 Code](https://t3.codes).
+# DM Cricket
+
+**Camera cricket for two: one of you bats, the other bowls, each on your own laptop.**
+
+A fan-made add-on for [Bedroom Cricket](https://bedroomcricket.com).
+
+<img src="assets/screenshots/bowling.jpg" width="100%" alt="Bowler's view with the pitch map, field button and slower, yorker, bouncer and googly buttons">
+
+</div>
+
+> **Credit:** the game itself, including its stadium, 3D players, artwork and commentary, is the work of the makers of
+> [Bedroom Cricket](https://bedroomcricket.com). Those files are not in this repository. What is here is the add-on code
+> that runs on top of their game. This project is not affiliated with or endorsed by them.
+
+## What the add-on brings
+
+| | |
+|---|---|
+| **Play a friend** | Room codes, a coin toss, locked match settings, 1, 3, 5 or 10 overs |
+| **Batting** | 39 real shots with a shot book, timing meter and adjustable batting help |
+| **Bowling** | Aim where the ball lands, slower ball, yorker, bouncer, googly, field setting |
+| **Match rules** | Wides, no-balls, free hits, run-outs, reviews, powerplay, super over |
+| **Atmosphere** | Cheer squad, milestones, fireworks, weather, time of day, walk-out songs |
+| **Beyond one match** | Best of 3 or 5 series, tournaments, head-to-head record, watch from a phone or TV |
+
+<table>
+<tr>
+<td width="50%"><img src="assets/screenshots/lobby.jpg" alt="Lobby on the friend's laptop with the match settings copied and locked"><br><sub><b>Joining a room.</b> Your friend gets the same settings, locked.</sub></td>
+<td width="50%"><img src="assets/screenshots/shot-book.jpg" alt="Shot book listing defensive shots and drives with how to play each"><br><sub><b>Shot book.</b> How to play each shot and which ball it suits.</sub></td>
+</tr>
+</table>
 
 ## Play against a friend
 
@@ -51,3 +81,7 @@ The room's creator decides everything except each player's own song. If both pla
 - Results are saved in `local-game/history.json` and `local-game/tournament.json`.
 
 Tests: `node rooms/store.test.js` checks tournaments and records, and `PLAYWRIGHT=/path/to/playwright node` runs `rooms/bat.test.js` (batting help), `rooms/shots.test.js` (shots), `rooms/decisions.test.js` (reviews, runs, fields) and `rooms/extras.test.js` (rooms, series, watching, weather). `node rooms/aim.test.mjs` checks aiming, `node rooms/tracking.test.mjs` checks camera tolerance, `PLAYWRIGHT=/path/to/playwright node rooms/rules.test.js` checks the extra rules, milestones and awards, `rooms/cheer.test.js` (same way) checks the cheer squad's screen time, and `PLAYWRIGHT=/path/to/playwright node rooms/test.js` plays a full match between two browsers (add `OVERS=3` or `OVERS=5` for a longer match, and `TEST_PORT` to run several at once).
+
+---
+
+Created in [T3 Code](https://t3.codes).
