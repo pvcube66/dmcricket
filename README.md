@@ -34,6 +34,18 @@ A fan-made add-on for [Bedroom Cricket](https://bedroomcricket.com).
 </tr>
 </table>
 
+## In real matches
+
+Frames from recorded matches — game on top, the player in the room below, with the camera tracking their body:
+
+<table>
+<tr>
+<td width="33%"><img src="assets/screenshots/real-batting.jpg" alt="Player finishing a pull shot with hands raised in follow-through while India are 16 for none in the game above"><br><sub><b>Batting.</b> Hands up in the follow-through after a pull.</sub></td>
+<td width="33%"><img src="assets/screenshots/real-lofted-pull.jpg" alt="Player's full body tracked by the camera skeleton after a lofted pull to square leg, Australia 4 for none"><br><sub><b>Shot recognised.</b> A lofted pull, with the whole body tracked.</sub></td>
+<td width="33%"><img src="assets/screenshots/real-bowling.jpg" alt="Player mid bowling action with a blurred arm while the game shows Axar Patel bowling at 78 kilometres per hour"><br><sub><b>Bowling.</b> The bowling action, arm in motion.</sub></td>
+</tr>
+</table>
+
 ## Play against a friend
 
 Needs Node.js and the game files in `local-game/site` (kept on this computer only, not in git).
